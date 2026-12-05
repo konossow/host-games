@@ -1,22 +1,20 @@
-import React, {FunctionComponent, useCallback, useEffect, useRef, useState} from 'react';
-import {useInterval} from "../../hooks/useInterval";
-import {useMultiplayerState} from "playroomkit";
-import {useConfig} from "../../hooks/useConfig";
+import React, {FunctionComponent, useEffect, useState} from 'react';
 
 interface TimerProps {
   time: number;
+  solvingTime: number;
   countdown: boolean;
 }
 const Timer: FunctionComponent<TimerProps> = ({
   time,
+  solvingTime,
   countdown
 }) => {
-  const {SOLVING_TIME} = useConfig();
   const [milliseconds, setMilliseconds] = useState<number>(0);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      if (countdown && time !== SOLVING_TIME && time !== 0) {
+      if (countdown && time !== solvingTime && time !== 0) {
         setMilliseconds(Math.floor(Math.random() * 100));
       } else {
         setMilliseconds(0);

@@ -5,18 +5,16 @@ import Timer from "../Timer/Timer";
 import {faTimes} from "@fortawesome/free-solid-svg-icons";
 import React, {useEffect, useState} from "react";
 import {myPlayer, useMultiplayerState, usePlayersList} from "playroomkit";
-import {useConfig} from "../../hooks/useConfig";
 import { faCircleQuestion } from "@fortawesome/free-regular-svg-icons";
 import {defaultGameState} from "../../model/GameState";
 
 const backgroundSound = new Audio(mediaUrl("mainstream/sounds/jazz.mp3"));
 backgroundSound.loop = true;
 const Stream = () => {
-  const {SOLVING_TIME} = useConfig();
   const players = usePlayersList(true);
   const me = myPlayer();
-  const [{countdown, riddles, revealAnswers, riddleIndex, finished}] = useMultiplayerState('gameState', defaultGameState);
-  const [time] = useMultiplayerState<number>('time', SOLVING_TIME);
+  const [{countdown, riddles, revealAnswers, riddleIndex, finished, solvingTime}] = useMultiplayerState('gameState', defaultGameState);
+  const [time] = useMultiplayerState<number>('time', defaultGameState.solvingTime);
   const [backgroundSoundPlaying, setBackgroundSoundPlaying] = useState<boolean>(false);
 
   useEffect(() => {
@@ -31,9 +29,9 @@ const Stream = () => {
   if (!finished) {
     return (
       <div className="app-container">
-        <Riddle time={time} riddle={riddles[riddleIndex]} revealAnswers={revealAnswers} countdown={countdown}/>
+        <Riddle time={time} solvingTime={solvingTime} riddle={riddles[riddleIndex]} revealAnswers={revealAnswers} countdown={countdown}/>
         <div className="right-panel">
-          {revealAnswers ? null : <Timer time={time} countdown={countdown}/>}
+          {revealAnswers ? null : <Timer time={time} solvingTime={solvingTime} countdown={countdown}/>}
           <div className="players">
             {players
               .filter(p => p.id !== me.id)
@@ -43,15 +41,15 @@ const Stream = () => {
                 name: player.getState('name'),
                 player
               }))
-              .sort((p1, p2) => (p1.timestamp || SOLVING_TIME) - (p2.timestamp || SOLVING_TIME))
+              .sort((p1, p2) => (p1.timestamp || solvingTime) - (p2.timestamp || solvingTime))
               .map(p => (
                 p.name ? (
                   <div className="player">
                     <span className="name" onClick={() => p.player.kick()}>{p.name}</span>
                     <div className="hints">
-                      {p.answer && p.timestamp && p.timestamp > SOLVING_TIME / 3 ?
+                      {p.answer && p.timestamp && p.timestamp > solvingTime / 3 ?
                         <FontAwesomeIcon icon={faCircleQuestion}/> : null}
-                      {p.answer && p.timestamp && p.timestamp > SOLVING_TIME / 3 * 2 ?
+                      {p.answer && p.timestamp && p.timestamp > solvingTime / 3 * 2 ?
                         <FontAwesomeIcon icon={faCircleQuestion}/> : null}
                       {!p.answer && (time === 0 || countdown || revealAnswers) ?
                         <FontAwesomeIcon icon={faTimes} className="error"/> : null}

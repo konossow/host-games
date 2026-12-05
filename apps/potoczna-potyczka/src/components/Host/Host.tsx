@@ -3,6 +3,7 @@ import "./Host.css";
 import {useMultiplayerState} from "playroomkit";
 import {usePrompt} from "../../hooks/usePrompt";
 import {defaultGameState} from "../../model/GameState";
+import {getSeeds, potocznaPotyczkaApi} from "@host/shared";
 import {GameMode} from "../../model/GameMode";
 import {AutoComplete, Button, Input, Radio, Select, Slider, Space} from "antd";
 import {GameTheme} from "../../model/GameTheme";
@@ -16,7 +17,9 @@ const Host: FunctionComponent = () => {
   const prompt = usePrompt();
   const [gameState, setGameState] = useMultiplayerState('gameState', defaultGameState);
   const [authorized, setAuthorized] = useState<boolean>(false);
-  const [themes, setThemes] = useState<GameTheme[]>([]);
+  const [themes, setThemes] = useState<string[]>([]);
+  const [themeOptions, setThemeOptions] = useState<string[]>([]);
+  const [seedOptions, setSeedOptions] = useState<string[]>([]);
   const [teamName0, setTeamName0] = useState<string>(gameState.teamsInfo[0].name);
   const [teamName1, setTeamName1] = useState<string>(gameState.teamsInfo[1].name);
   const [totalRounds, setTotalRounds] = useState<number>(gameState.totalRounds);
@@ -26,15 +29,23 @@ const Host: FunctionComponent = () => {
   const [scoreLimit, setScoreLimit] = useState<number>();
   const availableSkips = useMemo(() => gameState.availableQuestions.length - gameState.seenQuestionsIds.length, [gameState.availableQuestions, gameState.seenQuestionsIds])
 
-  const getSeeds = (search?: string) => {
-    const seeds = ['valhalla', 'host', 'klubokawiarnia', 'motty', 'demo'];
-    if (!search || seeds.includes(search)) {
-      return seeds.map(value => ({value}));
-    }
-    return seeds.concat(search).map(value => ({value}));
+  // seed "demo" zawsze dostaje te same pytania (pp_get_questions), więc jest na liście nawet bez wpisów w seen_items
+  const filterSeeds = (options: string[], search?: string) => {
+    const seeds = options.includes('demo') ? options : [...options, 'demo'];
+    const all = !search || seeds.includes(search) ? seeds : [...seeds, search];
+    return all.map(value => ({value}));
   }
 
-  const [seeds, setSeeds] = useState<{value: string}[]>(getSeeds());
+  const [seeds, setSeeds] = useState<{value: string}[]>(filterSeeds([]));
+
+  // opcje konfiguracji z Supabase: seedy z seen_items (game = potoczna-potyczka), motywy z pp_questions.themes
+  useEffect(() => {
+    getSeeds('potoczna-potyczka').then(options => {
+      setSeedOptions(options);
+      setSeeds(filterSeeds(options));
+    });
+    potocznaPotyczkaApi.getThemes().then(setThemeOptions);
+  }, []);
 
   useEffect( () => {
     const checkPassword = async () => {
@@ -63,12 +74,12 @@ const Host: FunctionComponent = () => {
   }
 
   const nextQuestion = (winner: 0 | 1) => {
-    let {seenQuestionsIds, round, totalRounds, question, pot, teamsInfo, finished} = deepCopy(gameState);
+    let {seenQuestionsIds, round, totalRounds, question, pot, teamsInfo} = deepCopy(gameState);
     round = round! + 1;
     seenQuestionsIds.push(question!.id);
     teamsInfo[winner].score += pot;
     teamsInfo.forEach(team => team.errors = 0);
-    finished = (scoreLimit ? teamsInfo[winner].score >= scoreLimit : false) || round > totalRounds;
+    const finished = (scoreLimit ? teamsInfo[winner].score >= scoreLimit : false) || round > totalRounds;
     if (!finished) {
       question = drawQuestion(seenQuestionsIds);
     }
@@ -85,8 +96,8 @@ const Host: FunctionComponent = () => {
   }
 
   const skipQuestion = () => {
-    let {seenQuestionsIds, question} = deepCopy(gameState);
-    question = drawQuestion(seenQuestionsIds);
+    let {seenQuestionsIds} = deepCopy(gameState);
+    const question = drawQuestion(seenQuestionsIds);
     setGameState({
       ...gameState,
       question,
@@ -146,7 +157,7 @@ const Host: FunctionComponent = () => {
     })
   }
 
-  const onThemesChange = (themes: GameTheme[]) => {
+  const onThemesChange = (themes: string[]) => {
     if (themes.includes(GameTheme.Wedding)) {
       setTeamName0('Drużyna Pani Młodej');
       setTeamName1('Drużyna Pana Młodego');
@@ -166,7 +177,7 @@ const Host: FunctionComponent = () => {
         placeholder="Themes"
         value={themes}
         onChange={onThemesChange}
-        options={enumToOptions(GameTheme)}
+        options={themeOptions.map(value => ({value, label: value}))}
       />
       <Radio.Group value={mode} block options={enumToOptions(GameMode)} optionType="button" onChange={e => setMode(e.target.value)} />
       <AutoComplete
@@ -174,7 +185,7 @@ const Host: FunctionComponent = () => {
         options={seeds}
         style={{ width: '100%' }}
         onSelect={setSeed}
-        onSearch={search => setSeeds(getSeeds(search))}
+        onSearch={search => setSeeds(filterSeeds(seedOptions, search))}
         onChange={setSeed}
         placeholder="Seed (optional)"
         allowClear

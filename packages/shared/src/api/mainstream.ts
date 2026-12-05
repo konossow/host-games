@@ -36,3 +36,13 @@ export const getRiddles = async ({seed, count, themes}: GetRiddlesParams): Promi
     imageUrl: mediaUrl(r.image_path)
   }));
 };
+
+/** Unikatowe motywy z kolumny ms_riddles.themes (funkcja SQL ms_get_themes). */
+export const getThemes = async (): Promise<string[]> => {
+  const {data, error} = await supabase.rpc('ms_get_themes');
+  if (error) {
+    console.error('Failed to get themes', error);
+    return [];
+  }
+  return data as string[];
+};

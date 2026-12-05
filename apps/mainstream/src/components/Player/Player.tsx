@@ -1,15 +1,13 @@
 import Riddle from "../Riddle/Riddle";
 import React, {useState} from "react";
 import {myPlayer, useMultiplayerState, usePlayerState} from "playroomkit";
-import {useConfig} from "../../hooks/useConfig";
 import {defaultGameState} from "../../model/GameState";
 
 const Player = () => {
-  const {SOLVING_TIME} = useConfig();
   const sp = new URLSearchParams(window.location.search);
   const me = myPlayer();
-  const [time] = useMultiplayerState<number>('time', SOLVING_TIME);
-  const [{countdown, riddles, revealAnswers, riddleIndex, finished}] = useMultiplayerState('gameState', defaultGameState);
+  const [time] = useMultiplayerState<number>('time', defaultGameState.solvingTime);
+  const [{countdown, riddles, revealAnswers, riddleIndex, finished, solvingTime}] = useMultiplayerState('gameState', defaultGameState);
   const [name, setName] = useState('');
   const [playerName, setPlayerName] = usePlayerState(me, 'name', sp.get('player'));
   const [answer, setAnswer] = useState('');
@@ -40,10 +38,10 @@ const Player = () => {
       </div>
     )
   }
-  const solvingUnavailable = time === 0 || time === SOLVING_TIME || !countdown;
+  const solvingUnavailable = time === 0 || time === solvingTime || !countdown;
   return (
     <div className="player-view">
-      <Riddle time={time} riddle={riddles[riddleIndex]} revealAnswers={revealAnswers} countdown={countdown}/>
+      <Riddle time={time} solvingTime={solvingTime} riddle={riddles[riddleIndex]} revealAnswers={revealAnswers} countdown={countdown}/>
       <label className={!timestamp ? 'error' : ''} htmlFor="answer">
         {timestamp ? `Udzielono odpowiedzi w ${timestamp / 1000} sekund!` : 'Nie udzielono odpowiedzi!'}
       </label>
@@ -57,7 +55,7 @@ const Player = () => {
       <button disabled={solvingUnavailable || !answer} onClick={() => {
         playerAnswers[riddleIndex] = answer;
         setPlayerAnswers(playerAnswers);
-        playerTimestamps[riddleIndex] = SOLVING_TIME - time + Math.floor(Math.random() * 1000);
+        playerTimestamps[riddleIndex] = solvingTime - time + Math.floor(Math.random() * 1000);
         setPlayerTimestamps(playerTimestamps);
         setAnswer('');
         navigator.vibrate(200);

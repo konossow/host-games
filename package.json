@@ -7,18 +7,18 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "turbo run build",
-    "check-types": "turbo run check-types",
-    "dev:mainstream": "turbo run dev --filter=@host/mainstream",
-    "dev:oszukac-przeznaiczenie": "turbo run dev --filter=@host/oszukac-przeznaiczenie",
-    "dev:hitman": "turbo run dev --filter=@host/hitman",
-    "dev:potoczna-potyczka": "turbo run dev --filter=@host/potoczna-potyczka",
-    "dev:turbo": "turbo run dev --filter=@host/turbo",
-    "build:mainstream": "turbo run build --filter=@host/mainstream",
-    "build:oszukac-przeznaiczenie": "turbo run build --filter=@host/oszukac-przeznaiczenie",
-    "build:hitman": "turbo run build --filter=@host/hitman",
-    "build:potoczna-potyczka": "turbo run build --filter=@host/potoczna-potyczka",
-    "build:turbo": "turbo run build --filter=@host/turbo",
+    "build": "npm run build --workspaces --if-present",
+    "check-types": "npm run check-types --workspaces --if-present",
+    "dev:mainstream": "npm run dev -w @host/mainstream",
+    "dev:oszukac-przeznaiczenie": "npm run dev -w @host/oszukac-przeznaiczenie",
+    "dev:hitman": "npm run dev -w @host/hitman",
+    "dev:potoczna-potyczka": "npm run dev -w @host/potoczna-potyczka",
+    "dev:turbo": "npm run dev -w @host/turbo",
+    "build:mainstream": "npm run build -w @host/mainstream",
+    "build:oszukac-przeznaiczenie": "npm run build -w @host/oszukac-przeznaiczenie",
+    "build:hitman": "npm run build -w @host/hitman",
+    "build:potoczna-potyczka": "npm run build -w @host/potoczna-potyczka",
+    "build:turbo": "npm run build -w @host/turbo",
     "seed": "node --env-file=.env --env-file-if-exists=.env.local scripts/seed.js",
     "check": "node --env-file=.env scripts/check.js",
     "deploy:functions": "npx supabase functions deploy oszukac-przeznaiczenie --no-verify-jwt --project-ref wcbvmtlwcfecvbcqkicw"
@@ -30,5 +30,8 @@
   "engines": {
     "node": ">=22"
   },
-  "packageManager": "npm@11.11.0"
+  "packageManager": "npm@11.11.0",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "^2.1.337"
+  }
 }

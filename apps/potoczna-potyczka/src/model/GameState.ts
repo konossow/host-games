@@ -1,11 +1,10 @@
 import Question from "./Question";
 import Team from "./Team";
 import {GameMode} from "./GameMode";
-import {GameTheme} from "./GameTheme";
 
 export interface GameState {
   mode: GameMode;
-  themes: GameTheme[];
+  themes: string[];
   seed?: string;
   pot: number;
   round?: number;

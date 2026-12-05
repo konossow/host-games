@@ -1,25 +1,25 @@
 import React, {FunctionComponent} from 'react';
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faClock} from "@fortawesome/free-regular-svg-icons";
-import {useConfig} from "../../hooks/useConfig";
 import type {MsRiddle} from "@host/shared";
 
 
 interface RiddleProps {
   time: number;
+  solvingTime: number;
   riddle?: MsRiddle;
   revealAnswers: boolean;
   countdown: boolean;
 }
 const Riddle: FunctionComponent<RiddleProps> = ({
   time,
+  solvingTime,
   riddle,
   revealAnswers,
   countdown
 }) => {
-  const {SOLVING_TIME} = useConfig();
   const formatHint = (solution: string) => {
-    const showLetters = time < SOLVING_TIME / 3;
+    const showLetters = time < solvingTime / 3;
     return solution
       .split(' ')
       .map(word => {
@@ -58,7 +58,7 @@ const Riddle: FunctionComponent<RiddleProps> = ({
         <span>{riddle.answer}</span>
       </div>
       <div
-        className={`riddle-cover ${countdown && time > 0 && time < SOLVING_TIME / 3 * 2 ? 'visible reveal' : ''}`}>
+        className={`riddle-cover ${countdown && time > 0 && time < solvingTime / 3 * 2 ? 'visible reveal' : ''}`}>
         <span>{formatHint(riddle.answer)}</span>
       </div>
     </div>

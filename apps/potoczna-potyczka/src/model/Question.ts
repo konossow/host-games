@@ -1,9 +1,8 @@
 import type Answer from "./Answer";
-import {GameTheme} from "./GameTheme";
 
 export default interface Question {
     id: number;
-    themes?: GameTheme[];
+    themes?: string[];
     description: string;
     answers: Answer[];
 }

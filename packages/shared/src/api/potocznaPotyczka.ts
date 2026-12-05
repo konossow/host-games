@@ -34,3 +34,13 @@ export const getQuestions = async ({seed, mode, count, themes, lang}: GetQuestio
   }
   return data as PpQuestion[];
 };
+
+/** Unikatowe motywy z kolumny pp_questions.themes (funkcja SQL pp_get_themes). */
+export const getThemes = async (): Promise<string[]> => {
+  const {data, error} = await supabase.rpc('pp_get_themes');
+  if (error) {
+    console.error('Failed to get themes', error);
+    return [];
+  }
+  return data as string[];
+};

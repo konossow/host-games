@@ -258,3 +258,14 @@
 .ant-modal .ant-btn-default {
   display: none;
 }
+
+/* ekran konfiguracji hosta (przed startem gry) */
+.host.host-setup {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 16px;
+}
+
+.host.host-setup button {
+  font-size: 16px;
+}

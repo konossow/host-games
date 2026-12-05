@@ -39,7 +39,7 @@ Oryginalne projekty (`../band-spot`, `../death-by-ai`, `../hitman`, `../potoczna
 ```
 host-games/
 ├─ package.json             skrypty npm (dev/build każdej gry, seed, check) + workspaces
-├─ turbo.json               konfiguracja Turborepo (build, dev, check-types)
+├─ turbo.json               konfiguracja Turborepo (nieużywana: skrypty npm uruchamiają gry przez npm workspaces)
 ├─ tsconfig.base.json       wspólne ustawienia TypeScript (każda gra je rozszerza)
 ├─ .env                     publiczny URL i klucz publishable Supabase - wspólne dla wszystkich gier
 ├─ .env.local               (NIE w repo) SUPABASE_SECRET_KEY - tylko dla scripts/seed.js
@@ -197,6 +197,19 @@ Seed `demo` zawsze dostaje te same pozycje testowe i niczego nie zużywa.
 | `pp_get_questions(seed, mode, count, themes, lang)` | potoczna-potyczka | losowe, jeszcze niewidziane pytania + 50% zapasu na przelosowanie |
 | `ms_get_riddles(seed, count, themes)` | mainstream (host po zalogowaniu) | losowe niewidziane zagadki; bez motywów pomija polskie (`pl`) i w razie braku dopełnia widzianymi |
 | `mark_seen(game, seed, item_ids)` | potyczka i mainstream („Koniec gry”) | dopisuje pozycje do `seen_items` |
+| `get_seeds(game)` | ekrany konfiguracji potyczki i mainstream | unikatowe seedy danej gry z `seen_items` |
+| `pp_get_themes()` / `ms_get_themes()` | ekrany konfiguracji potyczki / mainstream | unikatowe motywy z `pp_questions.themes` / `ms_riddles.themes` |
+
+### Baza testowa: schemat `test`
+
+Schemat `test` to kopia tabel, danych, RLS i funkcji z `public`
+(migracja `supabase/migrations/20261205170212_test_schema.sql`).
+Gra otwarta z `localhost` / `127.0.0.1` używa schematu `test`, a z każdego innego adresu schematu `public`
+(`packages/shared/src/supabase.ts`). Storage (`games`) i Edge Function są wspólne.
+
+- `test` musi być na liście w Dashboard → Project Settings → Data API → **Exposed schemas**.
+- Gra otwarta przez IP w sieci lokalnej (np. telefon na `192.168.x.x:3001`) korzysta z **produkcji**.
+- Skrypty `npm run seed` / `npm run check` dalej działają na `public`.
 
 ### Media: Storage, bucket `games`
 
@@ -296,3 +309,23 @@ select id, description from pp_get_questions('demo');
   i wykonaj go w SQL Editorze.
 - **Zmiana promptu AI:** `supabase/functions/oszukac-przeznaiczenie/modelfile.ts`, potem `npm run deploy:functions`.
 - **Inny model AI:** zmień sekret `GROQ_MODEL` (lista: https://console.groq.com/docs/models), bez wdrażania.
+
+
+## TODO
+### mainstream: 
+- zwracanie istniejących w bazie seedów i pobieranie zagadek dla wybranego seeda (ewentualnie wprowadzenie nowego)
+- przez constraint dla kolumny game nie zapisują się seen do bazy
+- trzeba zmienić constraint na mainstream, oraz istniejące już pola w bazie
+- przy okazj 
+- można by też zwracać themes z bazy
+- w sumie cały konfig fajnie by było aby był edytowalny przed rozpoczęciem gry
+### potoczna potyczka
+- seen_items update tabeli seed 15122025 na kurtkonich
+### oszukać przeznaczenie
+- czy dobrze działa ze zmienionym modelem
+- zrobić research pod kątem lepszego AI
+### hitman
+- (analogowy) 50 przydomków z odgórnie ustaloną kolejnością oraz zadaniami
+- (analagowy) name tag z 2 osobnymi kartkami Przydomek / CEL: zadanie  
+### turbo
+- wszystko działa

@@ -1,5 +1,6 @@
 export {supabase, mediaUrl} from './supabase';
-export {markSeen} from './api/seen';
+export {markSeen, getSeeds} from './api/seen';
+export type {SeenGame} from './api/seen';
 export * as potocznaPotyczkaApi from './api/potocznaPotyczka';
 export * as mainstreamApi from './api/mainstream';
 export * as hitmanApi from './api/hitman';
