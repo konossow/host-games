@@ -12,6 +12,8 @@ import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {faArrowsRotate, faCaretLeft, faCaretRight, faEye, faMinus, faTimes, faTrash} from "@fortawesome/free-solid-svg-icons";
 import {deepCopy} from "../../helpers/deepCopy";
 import {TeamSide} from "../../model/Team";
+import {getQuestions} from "../../api/getQuestions";
+import {updateSeed} from "../../api/updateSeed";
 
 const Host: FunctionComponent = () => {
   const prompt = usePrompt();
@@ -28,6 +30,7 @@ const Host: FunctionComponent = () => {
   const [chooseWinner, setChooseWinner] = useState<boolean>(false);
   const [scoreLimit, setScoreLimit] = useState<number>();
   const availableSkips = useMemo(() => gameState.availableQuestions.length - gameState.seenQuestionsIds.length, [gameState.availableQuestions, gameState.seenQuestionsIds])
+  const [submitError, setSubmitError] = useState<string>();
 
   // seed "demo" zawsze dostaje te same pytania (pp_get_questions), więc jest na liście nawet bez wpisów w seen_items
   const filterSeeds = (options: string[], search?: string) => {
@@ -74,7 +77,7 @@ const Host: FunctionComponent = () => {
   }
 
   const nextQuestion = (winner: 0 | 1) => {
-    let {seenQuestionsIds, round, totalRounds, question, pot, teamsInfo} = deepCopy(gameState);
+    let {seenQuestionsIds, round, totalRounds, question, pot, teamsInfo, seed} = deepCopy(gameState);
     round = round! + 1;
     seenQuestionsIds.push(question!.id);
     teamsInfo[winner].score += pot;
@@ -92,16 +95,22 @@ const Host: FunctionComponent = () => {
       finished,
       pot: 0,
       teamsInfo
-    })
+    });
+    if (finished && seed !== undefined) {
+      updateSeed(seed, seenQuestionsIds).then(() => setSubmitError(`Failed to update ${seed} with ids: ${seenQuestionsIds.join(',')}`));
+    }
   }
 
   const skipQuestion = () => {
-    let {seenQuestionsIds} = deepCopy(gameState);
+    let {seenQuestionsIds, teamsInfo} = deepCopy(gameState);
+    teamsInfo.forEach(team => team.errors = 0);
     const question = drawQuestion(seenQuestionsIds);
     setGameState({
       ...gameState,
       question,
-      seenQuestionsIds
+      seenQuestionsIds,
+      teamsInfo,
+      pot: 0
     })
   }
 
@@ -135,16 +144,21 @@ const Host: FunctionComponent = () => {
     let {teamsInfo} = deepCopy(gameState);
     teamsInfo[0].name = teamName0;
     teamsInfo[1].name = teamName1;
-    setGameState({
-      ...gameState,
-      themes,
-      teamsInfo,
-      totalRounds,
-      mode,
-      seed,
-      scoreLimit,
-      started: true
-    })
+    getQuestions(seed, mode, totalRounds, themes).then(questions => {
+      setGameState({
+        ...gameState,
+        themes,
+        teamsInfo,
+        mode,
+        seed,
+        scoreLimit,
+        availableQuestions: questions,
+        question: questions[0],
+        totalRounds: Math.min(totalRounds, questions.length),
+        round: 1,
+        started: true
+      });
+    });
   }
 
   const updateTeams = () => {
@@ -171,6 +185,7 @@ const Host: FunctionComponent = () => {
   const renderSetup = () => (
     <>
       <Select
+        size="large"
         mode="multiple"
         allowClear
         style={{ width: '100%' }}
@@ -179,8 +194,9 @@ const Host: FunctionComponent = () => {
         onChange={onThemesChange}
         options={themeOptions.map(value => ({value, label: value}))}
       />
-      <Radio.Group value={mode} block options={enumToOptions(GameMode)} optionType="button" onChange={e => setMode(e.target.value)} />
+      <Radio.Group size="large" value={mode} block options={enumToOptions(GameMode)} optionType="button" onChange={e => setMode(e.target.value)} />
       <AutoComplete
+        size="large"
         value={seed}
         options={seeds}
         style={{ width: '100%' }}
@@ -190,11 +206,11 @@ const Host: FunctionComponent = () => {
         placeholder="Seed (optional)"
         allowClear
       />
-      <Input placeholder="Left team name" value={teamName0} onChange={e => setTeamName0(e.target.value)} onBlur={updateTeams}/>
-      <Input placeholder="Right team name" value={teamName1} onChange={e => setTeamName1(e.target.value)} onBlur={updateTeams}/>
+      <Input size="large" placeholder="Left team name" value={teamName0} onChange={e => setTeamName0(e.target.value)} onBlur={updateTeams}/>
+      <Input size="large" placeholder="Right team name" value={teamName1} onChange={e => setTeamName1(e.target.value)} onBlur={updateTeams}/>
       <Slider value={totalRounds} min={5} max={20} tooltip={{ open: true }} onChange={setTotalRounds} />
       <Slider value={scoreLimit} min={0} max={1000} step={100} tooltip={{ open: true }} onChange={setScoreLimit} />
-      <Button block onClick={startGame}>Start</Button>
+      <Button size="large" block onClick={startGame}>Start</Button>
     </>
   )
 
@@ -243,7 +259,14 @@ const Host: FunctionComponent = () => {
   )
 
   const renderGameOver = () => (
-    <Button size="large" onClick={() => setGameState(defaultGameState)}>Zagraj ponownie</Button>
+      <>
+        <Button size="large" onClick={() => setGameState(defaultGameState)}>Zagraj ponownie</Button>
+        {submitError ? (
+          <p style={{color: 'red'}}>
+            {submitError}
+          </p>
+        ) : null}
+      </>
   )
 
   return (

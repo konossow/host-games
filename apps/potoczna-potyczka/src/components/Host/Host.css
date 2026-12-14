@@ -1,6 +1,6 @@
 .host {
   display: flex;
-  padding: 12px;
-  gap: 12px;
+  padding: 16px;
+  gap: 20px;
   flex-direction: column;
 }
